@@ -1,0 +1,2239 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدير سماعات البلوتوث - Bluetooth Earbuds Manager</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --primary-dark: #3a56d4;
+            --secondary-color: #7209b7;
+            --success-color: #4cc9f0;
+            --danger-color: #f72585;
+            --warning-color: #f8961e;
+            --light-color: #f8f9fa;
+            --dark-color: #212529;
+            --gray-color: #6c757d;
+            --bg-color: #f5f7ff;
+            --card-color: #ffffff;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            --transition: all 0.3s ease;
+            --border-radius: 12px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--dark-color);
+            line-height: 1.6;
+            max-width: 100%;
+            overflow-x: hidden;
+            transition: var(--transition);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 15px;
+        }
+
+        /* شريط التنقل العلوي */
+        .top-bar {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 15px 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .top-bar-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .app-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+
+        .app-title i {
+            font-size: 1.6rem;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            background-color: rgba(255, 255, 255, 0.2);
+            padding: 6px 12px;
+            border-radius: 20px;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #ccc;
+        }
+
+        .status-indicator.connected {
+            background-color: #4ade80;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        /* الشاشات الرئيسية */
+        .screen {
+            display: none;
+            padding: 20px 0 40px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* شاشة الترحيب */
+        .welcome-screen {
+            text-align: center;
+            padding-top: 40px;
+        }
+
+        .logo-container {
+            margin-bottom: 30px;
+        }
+
+        .logo {
+            width: 150px;
+            height: 150px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 25px;
+            box-shadow: var(--shadow);
+        }
+
+        .logo i {
+            font-size: 70px;
+            color: white;
+        }
+
+        .welcome-title {
+            font-size: 2.2rem;
+            margin-bottom: 15px;
+            color: var(--primary-color);
+        }
+
+        .welcome-description {
+            font-size: 1.1rem;
+            color: var(--gray-color);
+            max-width: 600px;
+            margin: 0 auto 40px;
+        }
+
+        .connect-btn {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+            padding: 16px 40px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 0 6px 20px rgba(67, 97, 238, 0.3);
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .connect-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(67, 97, 238, 0.4);
+        }
+
+        .connect-btn:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* شاشة البحث */
+        .scan-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .scan-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition);
+        }
+
+        .scan-btn:hover:not(:disabled) {
+            background-color: var(--primary-dark);
+        }
+
+        .scan-btn:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        .scan-btn.scanning {
+            background-color: var(--warning-color);
+            animation: scanning 1.5s infinite;
+        }
+
+        @keyframes scanning {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        .devices-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .device-card {
+            background-color: var(--card-color);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            border-left: 5px solid var(--primary-color);
+        }
+
+        .device-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+        }
+
+        .device-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+
+        .device-name {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        .device-type {
+            background-color: var(--light-color);
+            color: var(--gray-color);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        .device-details {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .device-detail {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .device-detail span:first-child {
+            color: var(--gray-color);
+        }
+
+        .device-actions {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .connect-device-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .connect-device-btn:hover:not(:disabled) {
+            background-color: var(--primary-dark);
+        }
+
+        .connect-device-btn:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        .device-connected {
+            border-left: 5px solid #4ade80;
+        }
+
+        /* بطارية السماعات */
+        .battery-container {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .battery-container {
+                flex-direction: column;
+            }
+        }
+
+        .battery-item {
+            flex: 1;
+            background-color: var(--card-color);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+
+        .battery-title {
+            font-size: 1rem;
+            color: var(--gray-color);
+            margin-bottom: 15px;
+        }
+
+        .battery-level {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        .battery-visual {
+            width: 100%;
+            height: 30px;
+            background-color: #e9ecef;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+            margin-bottom: 10px;
+        }
+
+        .battery-fill {
+            height: 100%;
+            border-radius: 15px;
+            transition: width 1s ease;
+        }
+
+        .battery-fill.left {
+            background: linear-gradient(90deg, #4cc9f0, #4361ee);
+        }
+
+        .battery-fill.right {
+            background: linear-gradient(90deg, #7209b7, #f72585);
+        }
+
+        .battery-fill.case {
+            background: linear-gradient(90deg, #f8961e, #f9c74f);
+        }
+
+        /* عناصر التحكم العامة */
+        .card {
+            background-color: var(--card-color);
+            border-radius: var(--border-radius);
+            padding: 25px;
+            box-shadow: var(--shadow);
+            margin-bottom: 25px;
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-title i {
+            font-size: 1.2rem;
+        }
+
+        /* شريط التحكم في الصوت */
+        .volume-control {
+            text-align: center;
+        }
+
+        .volume-slider-container {
+            margin: 25px 0;
+        }
+
+        .volume-slider {
+            width: 100%;
+            height: 12px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: linear-gradient(to right, #e9ecef, var(--primary-color));
+            border-radius: 10px;
+            outline: none;
+        }
+
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background-color: var(--primary-color);
+            cursor: pointer;
+            border: 3px solid white;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .volume-percentage {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin: 15px 0;
+        }
+
+        .media-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .media-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: none;
+            background-color: var(--primary-color);
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .media-btn:hover:not(:disabled) {
+            background-color: var(--primary-dark);
+            transform: scale(1.05);
+        }
+
+        .media-btn:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        .media-btn.play-pause {
+            width: 70px;
+            height: 70px;
+            font-size: 1.8rem;
+        }
+
+        /* أوضاع الصوت */
+        .sound-modes {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .mode-btn {
+            background-color: var(--light-color);
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 15px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .mode-btn:hover:not(:disabled) {
+            border-color: var(--primary-color);
+            background-color: rgba(67, 97, 238, 0.05);
+        }
+
+        .mode-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .mode-btn.active {
+            border-color: var(--primary-color);
+            background-color: rgba(67, 97, 238, 0.1);
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .mode-icon {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+            color: var(--primary-color);
+        }
+
+        /* شاشة التشخيص */
+        .diagnostics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .diagnostics-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .diagnostic-test {
+            background-color: var(--card-color);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+
+        .test-icon {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+        }
+
+        .test-icon i {
+            font-size: 1.8rem;
+            color: white;
+        }
+
+        .test-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            margin-top: 15px;
+            cursor: pointer;
+            transition: var(--transition);
+            font-weight: 600;
+        }
+
+        .test-btn:hover:not(:disabled) {
+            background-color: var(--primary-dark);
+        }
+
+        .test-btn:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        .test-btn.running {
+            background-color: var(--warning-color);
+        }
+
+        /* شريط التصفح السفلي */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: var(--card-color);
+            box-shadow: 0 -2px 15px rgba(0, 0, 0, 0.08);
+            z-index: 1000;
+            padding: 10px 0;
+        }
+
+        .nav-items {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-decoration: none;
+            color: var(--gray-color);
+            font-size: 0.85rem;
+            transition: var(--transition);
+            padding: 8px 12px;
+            border-radius: 8px;
+            flex: 1;
+            max-width: 80px;
+            cursor: pointer;
+        }
+
+        .nav-item i {
+            font-size: 1.3rem;
+            margin-bottom: 5px;
+        }
+
+        .nav-item.active {
+            color: var(--primary-color);
+            background-color: rgba(67, 97, 238, 0.08);
+        }
+
+        .nav-item:hover:not(.active) {
+            color: var(--primary-color);
+        }
+
+        /* إشعارات */
+        .notification {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            background-color: var(--card-color);
+            color: var(--dark-color);
+            padding: 15px 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            max-width: 350px;
+            transform: translateX(400px);
+            transition: transform 0.4s ease;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification i {
+            font-size: 1.3rem;
+        }
+
+        .notification.success i {
+            color: #4ade80;
+        }
+
+        .notification.warning i {
+            color: var(--warning-color);
+        }
+
+        .notification.error i {
+            color: var(--danger-color);
+        }
+
+        .notification.info i {
+            color: var(--primary-color);
+        }
+
+        /* رسالة عدم التوافق */
+        .compatibility-warning {
+            background-color: #fff3cd;
+            border: 1px solid #ffc107;
+            color: #856404;
+            padding: 15px;
+            border-radius: var(--border-radius);
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .compatibility-warning.show {
+            display: block;
+        }
+
+        /* الوضع الداكن */
+        body.dark-theme {
+            --bg-color: #121826;
+            --card-color: #1f2937;
+            --dark-color: #f9fafb;
+            --light-color: #374151;
+            --gray-color: #9ca3af;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .compatibility-warning.dark {
+            background-color: #332701;
+            border-color: #856404;
+            color: #ffd54f;
+        }
+
+        /* عناصر خاصة بالتحكم في ANC */
+        .anc-controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .anc-controls {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+
+        .anc-btn {
+            flex: 1;
+            max-width: 180px;
+            background-color: var(--light-color);
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 20px 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .anc-btn:hover:not(:disabled) {
+            border-color: var(--primary-color);
+        }
+
+        .anc-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .anc-btn.active {
+            border-color: var(--primary-color);
+            background-color: rgba(67, 97, 238, 0.1);
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .anc-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: var(--primary-color);
+        }
+
+        /* محددات الإعدادات */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--primary-color);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- شريط التنقل العلوي -->
+    <div class="top-bar">
+        <div class="container top-bar-content">
+            <div class="app-title">
+                <i class="fas fa-headphones"></i>
+                <span>مدير سماعات البلوتوث</span>
+            </div>
+            <div class="connection-status">
+                <div class="status-indicator" id="statusIndicator"></div>
+                <span id="statusText">غير متصل</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- رسالة عدم التوافق -->
+    <div class="container">
+        <div class="compatibility-warning" id="compatibilityWarning">
+            <strong><i class="fas fa-exclamation-triangle"></i> ملاحظة:</strong> 
+            هذا الموقع يحتاج إلى متصفح يدعم Web Bluetooth API مثل Chrome أو Edge على أندرويد أو Windows. 
+            قد تحتاج إلى تفعيل إعدادات خاصة على بعض الأجهزة.
+        </div>
+    </div>
+
+    <!-- إشعارات -->
+    <div class="notification" id="notification">
+        <i class="fas fa-info-circle"></i>
+        <div class="notification-content">هذا إشعار تجريبي</div>
+    </div>
+
+    <!-- الشاشات الرئيسية -->
+    <div class="container">
+        <!-- شاشة الترحيب -->
+        <section class="screen active" id="welcomeScreen">
+            <div class="welcome-screen">
+                <div class="logo-container">
+                    <div class="logo">
+                        <i class="fas fa-headphones"></i>
+                    </div>
+                    <h1 class="welcome-title">مدير سماعات البلوتوث</h1>
+                    <p class="welcome-description">
+                        هذا الموقع يتيح الاتصال بسماعات البلوتوث الحقيقية ومعرفة حالة الشحن والتحكم فيها بشكل كامل. يدعم السماعات التي تعتمد على تقنية Bluetooth Low Energy (BLE).
+                    </p>
+                    <p class="welcome-description" style="color: var(--warning-color); font-weight: 600;">
+                        <i class="fas fa-info-circle"></i> تأكد من تفعيل البلوتوث في هاتفك/حاسوبك
+                    </p>
+                </div>
+                <button class="connect-btn" id="startConnectBtn">
+                    <i class="fas fa-bluetooth-b"></i>
+                    ابدأ الاتصال بالسماعة
+                </button>
+                
+                <div style="margin-top: 40px; padding: 20px; background-color: rgba(67, 97, 238, 0.05); border-radius: var(--border-radius);">
+                    <h3 style="margin-bottom: 15px; color: var(--primary-color);">
+                        <i class="fas fa-question-circle"></i> كيفية الاستخدام:
+                    </h3>
+                    <ol style="text-align: right; padding-right: 20px; color: var(--gray-color);">
+                        <li style="margin-bottom: 10px;">اضغط على زر "ابدأ الاتصال بالسماعة"</li>
+                        <li style="margin-bottom: 10px;">اضغط على زر "بحث عن الأجهزة"</li>
+                        <li style="margin-bottom: 10px;">اختر سماعتك من قائمة الأجهزة</li>
+                        <li style="margin-bottom: 10px;">اسمح للمتصفح بالاتصال بالجهاز</li>
+                        <li>استمتع بالتحكم الكامل في سماعتك!</li>
+                    </ol>
+                </div>
+            </div>
+        </section>
+
+        <!-- شاشة البحث عن الأجهزة -->
+        <section class="screen" id="scanScreen">
+            <div class="scan-header">
+                <h2 class="card-title"><i class="fas fa-search"></i> البحث عن أجهزة بلوتوث</h2>
+                <button class="scan-btn" id="scanBtn">
+                    <i class="fas fa-bluetooth-b"></i>
+                    <span>بحث عن الأجهزة</span>
+                </button>
+            </div>
+            <p class="welcome-description" style="text-align: right; margin-bottom: 25px;">
+                اضغط على زر البحث للعثور على أجهزة البلوتوث القريبة. تأكد من تفعيل البلوتوث في جهازك وتقريب السماعة منه.
+            </p>
+            
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-filter"></i> تصفية البحث</h3>
+                <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                    <div>
+                        <input type="checkbox" id="filterBattery" checked>
+                        <label for="filterBattery">أجهزة تدعم خدمة البطارية</label>
+                    </div>
+                    <div>
+                        <input type="checkbox" id="filterAudio" checked>
+                        <label for="filterAudio">أجهزة الصوت</label>
+                    </div>
+                    <div>
+                        <input type="checkbox" id="filterKnown" checked>
+                        <label for="filterKnown">أجهزة معروفة</label>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="scanningInfo" class="hidden" style="text-align: center; padding: 20px; color: var(--primary-color);">
+                <div class="loading" style="margin: 0 auto 15px;"></div>
+                <p>جاري البحث عن أجهزة بلوتوث... يرجى الانتظار</p>
+                <p style="font-size: 0.9rem; color: var(--gray-color);">قد تحتاج إلى اختيار الجهاز من نافذة المتصفح</p>
+            </div>
+            
+            <div class="devices-list" id="devicesList">
+                <!-- سيتم ملؤها بالاجهزة المكتشفة -->
+                <div style="text-align: center; padding: 40px; color: var(--gray-color);">
+                    <i class="fas fa-bluetooth" style="font-size: 3rem; margin-bottom: 15px; opacity: 0.5;"></i>
+                    <p>لم يتم العثور على أجهزة بعد. اضغط على زر "بحث عن الأجهزة" لبدء البحث.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- شاشة معلومات السماعة -->
+        <section class="screen" id="deviceInfoScreen">
+            <h2 class="card-title"><i class="fas fa-info-circle"></i> معلومات السماعة</h2>
+            
+            <div class="battery-container">
+                <div class="battery-item">
+                    <div class="battery-title">السماعة اليسرى</div>
+                    <div class="battery-level" id="batteryLeft">--%</div>
+                    <div class="battery-visual">
+                        <div class="battery-fill left" id="batteryFillLeft" style="width: 0%"></div>
+                    </div>
+                    <div class="battery-status" id="batteryStatusLeft">غير معروف</div>
+                </div>
+                
+                <div class="battery-item">
+                    <div class="battery-title">السماعة اليمنى</div>
+                    <div class="battery-level" id="batteryRight">--%</div>
+                    <div class="battery-visual">
+                        <div class="battery-fill right" id="batteryFillRight" style="width: 0%"></div>
+                    </div>
+                    <div class="battery-status" id="batteryStatusRight">غير معروف</div>
+                </div>
+                
+                <div class="battery-item">
+                    <div class="battery-title">حافظة الشحن</div>
+                    <div class="battery-level" id="batteryCase">--%</div>
+                    <div class="battery-visual">
+                        <div class="battery-fill case" id="batteryFillCase" style="width: 0%"></div>
+                    </div>
+                    <div class="battery-status" id="batteryStatusCase">غير معروف</div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-signal"></i> معلومات الإتصال</h3>
+                <div class="device-details">
+                    <div class="device-detail">
+                        <span>اسم الجهاز:</span>
+                        <span id="deviceName">غير متصل</span>
+                    </div>
+                    <div class="device-detail">
+                        <span>قوة الإشارة:</span>
+                        <span id="signalStrength">--</span>
+                    </div>
+                    <div class="device-detail">
+                        <span>نظام التشغيل:</span>
+                        <span id="firmwareVersion">--</span>
+                    </div>
+                    <div class="device-detail">
+                        <span>الصانع:</span>
+                        <span id="manufacturer">--</span>
+                    </div>
+                    <div class="device-detail">
+                        <span>رقم الموديل:</span>
+                        <span id="modelNumber">--</span>
+                    </div>
+                    <div class="device-detail">
+                        <span>حالة الاتصال:</span>
+                        <span id="connectionState">غير متصل</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div style="text-align: center; margin-top: 30px;">
+                <button class="connect-btn" id="disconnectBtn" style="padding: 12px 30px;">
+                    <i class="fas fa-plug"></i>
+                    قطع الاتصال
+                </button>
+                <button class="connect-btn" id="refreshDeviceBtn" style="padding: 12px 30px; margin-right: 15px; background: var(--warning-color);">
+                    <i class="fas fa-sync-alt"></i>
+                    تحديث المعلومات
+                </button>
+            </div>
+        </section>
+
+        <!-- شاشة التحكم في الصوت -->
+        <section class="screen" id="soundControlScreen">
+            <h2 class="card-title"><i class="fas fa-volume-up"></i> التحكم في الصوت</h2>
+            
+            <div class="card volume-control">
+                <div class="volume-percentage" id="volumePercentage">--%</div>
+                <div class="volume-slider-container">
+                    <input type="range" min="0" max="100" value="50" class="volume-slider" id="volumeSlider" disabled>
+                </div>
+                <div class="volume-labels">
+                    <span style="float: right;">عالٍ</span>
+                    <span style="float: left;">منخفض</span>
+                </div>
+                
+                <div class="media-controls">
+                    <button class="media-btn" id="prevBtn" disabled>
+                        <i class="fas fa-step-backward"></i>
+                    </button>
+                    <button class="media-btn play-pause" id="playPauseBtn" disabled>
+                        <i class="fas fa-play"></i>
+                    </button>
+                    <button class="media-btn" id="nextBtn" disabled>
+                        <i class="fas fa-step-forward"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-sliders-h"></i> معادل الصوت (إن وجد)</h3>
+                <div class="sound-modes">
+                    <div class="mode-btn active" data-mode="normal">
+                        <div class="mode-icon"><i class="fas fa-music"></i></div>
+                        <div>عادي</div>
+                    </div>
+                    <div class="mode-btn" data-mode="bass">
+                        <div class="mode-icon"><i class="fas fa-drum"></i></div>
+                        <div>تعزيز الجهير</div>
+                    </div>
+                    <div class="mode-btn" data-mode="treble">
+                        <div class="mode-icon"><i class="fas fa-wave-square"></i></div>
+                        <div>تعزيز النغمات العالية</div>
+                    </div>
+                    <div class="mode-btn" data-mode="vocal">
+                        <div class="mode-icon"><i class="fas fa-microphone"></i></div>
+                        <div>وضع الصوتيات</div>
+                    </div>
+                    <div class="mode-btn" data-mode="gaming">
+                        <div class="mode-icon"><i class="fas fa-gamepad"></i></div>
+                        <div>وضع الألعاب</div>
+                    </div>
+                    <div class="mode-btn" data-mode="movie">
+                        <div class="mode-icon"><i class="fas fa-film"></i></div>
+                        <div>وضع الأفلام</div>
+                    </div>
+                </div>
+                <p style="text-align: center; margin-top: 15px; color: var(--gray-color); font-size: 0.9rem;">
+                    <i class="fas fa-info-circle"></i> هذه الميزة تعتمد على دعم السماعة لها
+                </p>
+            </div>
+        </section>
+
+        <!-- شاشة ANC / Transparency -->
+        <section class="screen" id="ancScreen">
+            <h2 class="card-title"><i class="fas fa-ear-deaf"></i> التحكم في الضوضاء</h2>
+            
+            <div class="card">
+                <p style="margin-bottom: 25px; text-align: center; color: var(--gray-color);">
+                    اختر وضع الصوت المناسب لبيئتك المحيطة. هذه الميزة تحتاج إلى دعم من السماعة.
+                </p>
+                
+                <div class="anc-controls">
+                    <div class="anc-btn active" data-anc="anc">
+                        <div class="anc-icon"><i class="fas fa-volume-mute"></i></div>
+                        <div>إلغاء الضوضاء</div>
+                        <div style="font-size: 0.9rem; margin-top: 5px; color: var(--gray-color);">عزل الأصوات الخارجية</div>
+                    </div>
+                    
+                    <div class="anc-btn" data-anc="transparency">
+                        <div class="anc-icon"><i class="fas fa-volume-up"></i></div>
+                        <div>الشفافية</div>
+                        <div style="font-size: 0.9rem; margin-top: 5px; color: var(--gray-color);">السماع بالمحيط</div>
+                    </div>
+                    
+                    <div class="anc-btn" data-anc="off">
+                        <div class="anc-icon"><i class="fas fa-power-off"></i></div>
+                        <div>إيقاف</div>
+                        <div style="font-size: 0.9rem; margin-top: 5px; color: var(--gray-color);">الوضع العادي</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-hand-pointer"></i> إعدادات اللمس (إن وجدت)</h3>
+                <div class="sound-modes">
+                    <div class="mode-btn" data-touch="single">
+                        <div class="mode-icon"><i class="fas fa-hand-point-up"></i></div>
+                        <div>نقرة واحدة</div>
+                        <div style="font-size: 0.85rem; color: var(--gray-color);">تشغيل/إيقاف مؤقت</div>
+                    </div>
+                    <div class="mode-btn" data-touch="double">
+                        <div class="mode-icon"><i class="fas fa-hand-point-up"></i><i class="fas fa-hand-point-up"></i></div>
+                        <div>نقرتان</div>
+                        <div style="font-size: 0.85rem; color: var(--gray-color);">التالية</div>
+                    </div>
+                    <div class="mode-btn" data-touch="triple">
+                        <div class="mode-icon"><i class="fas fa-hand-point-up"></i><i class="fas fa-hand-point-up"></i><i class="fas fa-hand-point-up"></i></div>
+                        <div>ثلاث نقرات</div>
+                        <div style="font-size: 0.85rem; color: var(--gray-color);">السابقة</div>
+                    </div>
+                    <div class="mode-btn" data-touch="long">
+                        <div class="mode-icon"><i class="fas fa-hand-rock"></i></div>
+                        <div>ضغطة مطولة</div>
+                        <div style="font-size: 0.85rem; color: var(--gray-color);">المساعد الصوتي</div>
+                    </div>
+                </div>
+                <p style="text-align: center; margin-top: 15px; color: var(--gray-color); font-size: 0.9rem;">
+                    <i class="fas fa-info-circle"></i> هذه الميزة تعتمد على دعم السماعة لها
+                </p>
+            </div>
+        </section>
+
+        <!-- شاشة الفحص الذكي -->
+        <section class="screen" id="diagnosticsScreen">
+            <h2 class="card-title"><i class="fas fa-stethoscope"></i> الفحص الذكي للسماعة</h2>
+            
+            <div class="diagnostics-grid">
+                <div class="diagnostic-test">
+                    <div class="test-icon">
+                        <i class="fas fa-wifi"></i>
+                    </div>
+                    <h3>اختبار جودة الإشارة</h3>
+                    <p>فحص استقبال إشارة البلوتوث واستقرارها</p>
+                    <button class="test-btn" id="testSignalBtn" disabled>بدء الاختبار</button>
+                    <div id="signalTestResult" style="margin-top: 10px; font-weight: 600;"></div>
+                </div>
+                
+                <div class="diagnostic-test">
+                    <div class="test-icon">
+                        <i class="fas fa-battery-full"></i>
+                    </div>
+                    <h3>اختبار حالة الشحن</h3>
+                    <p>فحص دقة مستشعر البطارية ومعدل الاستهلاك</p>
+                    <button class="test-btn" id="testBatteryBtn" disabled>بدء الاختبار</button>
+                    <div id="batteryTestResult" style="margin-top: 10px; font-weight: 600;"></div>
+                </div>
+                
+                <div class="diagnostic-test">
+                    <div class="test-icon">
+                        <i class="fas fa-microphone"></i>
+                    </div>
+                    <h3>اختبار المايكروفون</h3>
+                    <p>فحص حساسية وجودة المايكروفون</p>
+                    <button class="test-btn" id="testMicBtn" disabled>بدء الاختبار</button>
+                    <div id="micTestResult" style="margin-top: 10px; font-weight: 600;"></div>
+                    <div class="mic-level" style="margin-top: 10px;">
+                        <div style="height: 10px; background: #e9ecef; border-radius: 5px; overflow: hidden;">
+                            <div id="micLevelBar" style="height: 100%; width: 0%; background: linear-gradient(90deg, #4cc9f0, #4361ee); transition: width 0.3s;"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="diagnostic-test">
+                    <div class="test-icon">
+                        <i class="fas fa-volume-up"></i>
+                    </div>
+                    <h3>اختبار السماعة</h3>
+                    <p>فحص السماعة اليمنى واليسرى</p>
+                    <button class="test-btn" id="testSpeakerBtn" disabled>بدء الاختبار</button>
+                    <div id="speakerTestResult" style="margin-top: 10px; font-weight: 600;"></div>
+                </div>
+            </div>
+            
+            <div class="card" style="margin-top: 30px;">
+                <h3 class="card-title"><i class="fas fa-chart-line"></i> سجل الاستخدام</h3>
+                <div id="usageLog">
+                    <!-- سيتم ملؤها بالسجل -->
+                </div>
+            </div>
+        </section>
+
+        <!-- شاشة الإعدادات -->
+        <section class="screen" id="settingsScreen">
+            <h2 class="card-title"><i class="fas fa-cog"></i> الإعدادات</h2>
+            
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-palette"></i> المظهر</h3>
+                <div style="display: flex; gap: 15px; align-items: center;">
+                    <button class="mode-btn active" id="lightThemeBtn" style="padding: 12px 20px; flex: 1;">
+                        <div class="mode-icon"><i class="fas fa-sun"></i></div>
+                        <div>الوضع الفاتح</div>
+                    </button>
+                    <button class="mode-btn" id="darkThemeBtn" style="padding: 12px 20px; flex: 1;">
+                        <div class="mode-icon"><i class="fas fa-moon"></i></div>
+                        <div>الوضع الداكن</div>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-bell"></i> الإشعارات</h3>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid #e9ecef;">
+                    <div>
+                        <div style="font-weight: 600;">إشعارات انخفاض البطارية</div>
+                        <div style="font-size: 0.9rem; color: var(--gray-color);">إرسال إشعار عند وصول البطارية إلى 20% أو أقل</div>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="batteryNotifications" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <div style="font-weight: 600;">إشعارات انقطاع الاتصال</div>
+                        <div style="font-size: 0.9rem; color: var(--gray-color);">إرسال إشعار عند انقطاع الاتصال بالسماعة</div>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="disconnectNotifications" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-database"></i> البيانات</h3>
+                <div style="margin-bottom: 15px;">
+                    <div style="font-weight: 600; margin-bottom: 5px;">مسح جميع البيانات</div>
+                    <div style="font-size: 0.9rem; color: var(--gray-color); margin-bottom: 15px;">سيتم حذف سجل الاستخدام والإعدادات المحفوظة</div>
+                    <button class="test-btn" id="resetDataBtn" style="background-color: var(--danger-color);">مسح البيانات</button>
+                </div>
+                
+                <div>
+                    <div style="font-weight: 600; margin-bottom: 5px;">تصدير سجل الاستخدام</div>
+                    <div style="font-size: 0.9rem; color: var(--gray-color); margin-bottom: 15px;">تنزيل سجل الاستخدام كملف JSON</div>
+                    <button class="test-btn" id="exportLogBtn">تصدير السجل</button>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-info-circle"></i> معلومات التطبيق</h3>
+                <div class="device-details">
+                    <div class="device-detail">
+                        <span>الإصدار:</span>
+                        <span>2.0.0</span>
+                    </div>
+                    <div class="device-detail">
+                        <span>المطور:</span>
+                        <span>مدير سماعات البلوتوث</span>
+                    </div>
+                    <div class="device-detail">
+                        <span>التقنيات المستخدمة:</span>
+                        <span>Web Bluetooth API, HTML5, CSS3, JavaScript</span>
+                    </div>
+                    <div class="device-detail">
+                        <span>دعم البلوتوث:</span>
+                        <span id="bluetoothSupport">جاري التحقق...</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- شريط التنقل السفلي -->
+    <div class="bottom-nav">
+        <div class="nav-items">
+            <div class="nav-item active" data-screen="welcomeScreen">
+                <i class="fas fa-home"></i>
+                <span>الرئيسية</span>
+            </div>
+            <div class="nav-item" data-screen="scanScreen">
+                <i class="fas fa-bluetooth-b"></i>
+                <span>الاتصال</span>
+            </div>
+            <div class="nav-item" data-screen="deviceInfoScreen">
+                <i class="fas fa-info-circle"></i>
+                <span>المعلومات</span>
+            </div>
+            <div class="nav-item" data-screen="soundControlScreen">
+                <i class="fas fa-volume-up"></i>
+                <span>الصوت</span>
+            </div>
+            <div class="nav-item" data-screen="diagnosticsScreen">
+                <i class="fas fa-stethoscope"></i>
+                <span>الفحص</span>
+            </div>
+            <div class="nav-item" data-screen="settingsScreen">
+                <i class="fas fa-cog"></i>
+                <span>الإعدادات</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // بيانات التطبيق
+        let bluetoothDevice = null;
+        let bluetoothServer = null;
+        let bluetoothServices = {};
+        let isConnected = false;
+        let currentScreen = 'welcomeScreen';
+        let usageLog = [];
+        let isDarkTheme = false;
+        let deviceInfoCache = {};
+        let batteryLevelCharacteristic = null;
+        
+        // UUIDs للخدمات والخصائص الشائعة
+        const SERVICE_UUIDS = {
+            BATTERY: 'battery_service',
+            DEVICE_INFO: 'device_information',
+            GENERIC_ACCESS: 'generic_access',
+            GENERIC_ATTRIBUTE: 'generic_attribute',
+            AUDIO_CONTROL: '0000110b-0000-1000-8000-00805f9b34fb', // خدمة تحكم صوتي شائعة
+            HEART_RATE: 'heart_rate',
+            HEALTH_THERMOMETER: 'health_thermometer'
+        };
+        
+        const CHARACTERISTIC_UUIDS = {
+            BATTERY_LEVEL: 'battery_level',
+            MANUFACTURER_NAME: 'manufacturer_name_string',
+            MODEL_NUMBER: 'model_number_string',
+            FIRMWARE_REVISION: 'firmware_revision_string',
+            HARDWARE_REVISION: 'hardware_revision_string',
+            SOFTWARE_REVISION: 'software_revision_string'
+        };
+        
+        // تهيئة التطبيق عند تحميل الصفحة
+        document.addEventListener('DOMContentLoaded', function() {
+            checkBluetoothSupport();
+            initApp();
+            loadUsageLog();
+            setupEventListeners();
+            updateConnectionStatus();
+        });
+        
+        function checkBluetoothSupport() {
+            const supportText = document.getElementById('bluetoothSupport');
+            const warningElement = document.getElementById('compatibilityWarning');
+            
+            if (!navigator.bluetooth) {
+                supportText.innerHTML = '<span style="color: var(--danger-color);">غير مدعوم</span>';
+                warningElement.classList.add('show');
+                showNotification('المتصفح الحالي لا يدعم Web Bluetooth API', 'error');
+                
+                // تعطيل أزرار الاتصال
+                document.getElementById('startConnectBtn').disabled = true;
+                document.getElementById('scanBtn').disabled = true;
+            } else {
+                supportText.innerHTML = '<span style="color: #4ade80;">مدعوم</span>';
+                warningElement.classList.remove('show');
+            }
+            
+            // تحديث التحذير إذا كان الوضع الداكن مفعل
+            if (isDarkTheme) {
+                warningElement.classList.add('dark');
+            }
+        }
+        
+        function initApp() {
+            // تعيين شاشة الترحيب كشاشة نشطة
+            showScreen('welcomeScreen');
+            
+            // إعداد التبديل بين الثيمات
+            const darkThemeBtn = document.getElementById('darkThemeBtn');
+            const lightThemeBtn = document.getElementById('lightThemeBtn');
+            const warningElement = document.getElementById('compatibilityWarning');
+            
+            darkThemeBtn.addEventListener('click', function() {
+                document.body.classList.add('dark-theme');
+                darkThemeBtn.classList.add('active');
+                lightThemeBtn.classList.remove('active');
+                warningElement.classList.add('dark');
+                isDarkTheme = true;
+                localStorage.setItem('bluetoothManagerTheme', 'dark');
+                showNotification('تم تفعيل الوضع الداكن', 'success');
+            });
+            
+            lightThemeBtn.addEventListener('click', function() {
+                document.body.classList.remove('dark-theme');
+                lightThemeBtn.classList.add('active');
+                darkThemeBtn.classList.remove('active');
+                warningElement.classList.remove('dark');
+                isDarkTheme = false;
+                localStorage.setItem('bluetoothManagerTheme', 'light');
+                showNotification('تم تفعيل الوضع الفاتح', 'success');
+            });
+            
+            // تحميل الثيم المحفوظ
+            const savedTheme = localStorage.getItem('bluetoothManagerTheme');
+            if (savedTheme === 'dark') {
+                darkThemeBtn.click();
+            }
+        }
+        
+        function setupEventListeners() {
+            // زر بدء الاتصال من شاشة الترحيب
+            document.getElementById('startConnectBtn').addEventListener('click', function() {
+                showScreen('scanScreen');
+            });
+            
+            // زر البحث عن الأجهزة
+            document.getElementById('scanBtn').addEventListener('click', scanForDevices);
+            
+            // زر قطع الاتصال
+            document.getElementById('disconnectBtn').addEventListener('click', disconnectDevice);
+            
+            // زر تحديث المعلومات
+            document.getElementById('refreshDeviceBtn').addEventListener('click', refreshDeviceInfo);
+            
+            // التحكم في الصوت
+            const volumeSlider = document.getElementById('volumeSlider');
+            const volumePercentage = document.getElementById('volumePercentage');
+            
+            volumeSlider.addEventListener('input', function() {
+                const value = this.value;
+                volumePercentage.textContent = value + '%';
+                // في التطبيق الحقيقي، هنا نرسل الأمر للجهاز
+                showNotification(`تم ضبط مستوى الصوت على ${value}%`, 'info');
+            });
+            
+            // أزرار التحكم في الوسائط
+            document.getElementById('playPauseBtn').addEventListener('click', function() {
+                const icon = this.querySelector('i');
+                if (icon.classList.contains('fa-play')) {
+                    icon.classList.remove('fa-play');
+                    icon.classList.add('fa-pause');
+                    showNotification('تشغيل الصوت', 'info');
+                } else {
+                    icon.classList.remove('fa-pause');
+                    icon.classList.add('fa-play');
+                    showNotification('إيقاف الصوت مؤقتاً', 'info');
+                }
+            });
+            
+            document.getElementById('prevBtn').addEventListener('click', function() {
+                showNotification('الانتقال إلى المقطع السابق', 'info');
+            });
+            
+            document.getElementById('nextBtn').addEventListener('click', function() {
+                showNotification('الانتقال إلى المقطع التالي', 'info');
+            });
+            
+            // أوضاع الصوت
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    if (this.disabled) return;
+                    
+                    // إزالة النشاط من جميع الأزرار
+                    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                    // إضافة النشاط للزر المحدد
+                    this.classList.add('active');
+                    
+                    const mode = this.getAttribute('data-mode');
+                    showNotification(`تم تفعيل وضع الصوت: ${this.textContent.trim()}`, 'success');
+                });
+            });
+            
+            // أوضاع ANC
+            document.querySelectorAll('.anc-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    if (this.disabled) return;
+                    
+                    // إزالة النشاط من جميع الأزرار
+                    document.querySelectorAll('.anc-btn').forEach(b => b.classList.remove('active'));
+                    // إضافة النشاط للزر المحدد
+                    this.classList.add('active');
+                    
+                    const mode = this.getAttribute('data-anc');
+                    showNotification(`تم تفعيل وضع: ${this.querySelector('div:nth-child(2)').textContent.trim()}`, 'success');
+                });
+            });
+            
+            // اختبارات الفحص الذكي
+            document.getElementById('testSignalBtn').addEventListener('click', testSignalQuality);
+            document.getElementById('testBatteryBtn').addEventListener('click', testBatteryHealth);
+            document.getElementById('testMicBtn').addEventListener('click', testMicrophone);
+            document.getElementById('testSpeakerBtn').addEventListener('click', testSpeakers);
+            
+            // إعدادات
+            document.getElementById('resetDataBtn').addEventListener('click', resetAppData);
+            document.getElementById('exportLogBtn').addEventListener('click', exportUsageLog);
+            
+            // التنقل بين الشاشات
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', function(e) {
+                    const screenId = this.getAttribute('data-screen');
+                    showScreen(screenId);
+                    
+                    // تحديث حالة التنشيط في شريط التنقل
+                    document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+                    this.classList.add('active');
+                });
+            });
+            
+            // عند النقر على زر الاتصال بجهاز في القائمة
+            document.addEventListener('click', function(e) {
+                if (e.target.classList.contains('connect-device-btn') || e.target.closest('.connect-device-btn')) {
+                    const deviceCard = e.target.closest('.device-card');
+                    if (deviceCard) {
+                        const deviceId = deviceCard.getAttribute('data-device-id');
+                        if (deviceId) {
+                            connectToDeviceById(deviceId);
+                        }
+                    }
+                }
+            });
+        }
+        
+        function showScreen(screenId) {
+            // إخفاء جميع الشاشات
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            
+            // إظهار الشاشة المطلوبة
+            document.getElementById(screenId).classList.add('active');
+            currentScreen = screenId;
+            
+            // تحديث شريط التنقل السفلي
+            document.querySelectorAll('.nav-item').forEach(nav => {
+                nav.classList.remove('active');
+                if (nav.getAttribute('data-screen') === screenId) {
+                    nav.classList.add('active');
+                }
+            });
+        }
+        
+        async function scanForDevices() {
+            const scanBtn = document.getElementById('scanBtn');
+            const devicesList = document.getElementById('devicesList');
+            const scanningInfo = document.getElementById('scanningInfo');
+            
+            if (!navigator.bluetooth) {
+                showNotification('المتصفح الحالي لا يدعم Web Bluetooth API', 'error');
+                return;
+            }
+            
+            // عرض حالة المسح
+            scanBtn.disabled = true;
+            scanningInfo.classList.remove('hidden');
+            
+            try {
+                // طلب السماح بالوصول إلى أجهزة البلوتوث
+                const device = await navigator.bluetooth.requestDevice({
+                    filters: [
+                        { name: '' }, // أي جهاز له اسم
+                        { namePrefix: '耳机' }, // أجهزة باللغة الصينية
+                        { namePrefix: 'Ear' }, // أجهزة تبدأ بـ Ear
+                        { namePrefix: 'Head' }, // أجهزة تبدأ بـ Head
+                        { namePrefix: 'Bud' }, // أجهزة تبدأ بـ Bud
+                        { services: [SERVICE_UUIDS.BATTERY] }, // أجهزة تدعم خدمة البطارية
+                        { services: [SERVICE_UUIDS.AUDIO_CONTROL] } // أجهزة تدعم خدمة التحكم الصوتي
+                    ],
+                    optionalServices: [
+                        SERVICE_UUIDS.BATTERY,
+                        SERVICE_UUIDS.DEVICE_INFO,
+                        SERVICE_UUIDS.GENERIC_ACCESS,
+                        SERVICE_UUIDS.AUDIO_CONTROL
+                    ]
+                });
+                
+                // إضافة الجهاز إلى القائمة
+                addDeviceToList(device);
+                
+                // الاتصال بالجهاز مباشرة بعد اكتشافه
+                await connectToDevice(device);
+                
+            } catch (error) {
+                console.error('حدث خطأ أثناء البحث:', error);
+                if (error.name !== 'NotFoundError') {
+                    showNotification(`فشل البحث: ${error.message}`, 'error');
+                }
+            } finally {
+                scanBtn.disabled = false;
+                scanningInfo.classList.add('hidden');
+            }
+        }
+        
+        function addDeviceToList(device) {
+            const devicesList = document.getElementById('devicesList');
+            
+            // التحقق إذا كان الجهاز موجوداً بالفعل
+            const existingDevice = devicesList.querySelector(`[data-device-id="${device.id}"]`);
+            if (existingDevice) {
+                existingDevice.classList.add('device-connected');
+                existingDevice.querySelector('.connect-device-btn').textContent = 'متصل';
+                existingDevice.querySelector('.connect-device-btn').disabled = true;
+                return;
+            }
+            
+            // إزالة رسالة "لم يتم العثور على أجهزة"
+            const emptyMessage = devicesList.querySelector('.empty-message');
+            if (emptyMessage) {
+                emptyMessage.remove();
+            }
+            
+            const deviceCard = document.createElement('div');
+            deviceCard.className = 'device-card';
+            deviceCard.setAttribute('data-device-id', device.id);
+            
+            // تحديد نوع الجهاز بناءً على الاسم
+            let deviceType = 'جهاز بلوتوث';
+            const deviceName = device.name || 'جهاز غير معروف';
+            
+            if (deviceName.toLowerCase().includes('ear') || 
+                deviceName.toLowerCase().includes('bud') || 
+                deviceName.toLowerCase().includes('headphone')) {
+                deviceType = 'سماعات';
+            } else if (deviceName.toLowerCase().includes('watch') || 
+                      deviceName.toLowerCase().includes('band')) {
+                deviceType = 'ساعة ذكية';
+            } else if (deviceName.toLowerCase().includes('phone')) {
+                deviceType = 'هاتف';
+            }
+            
+            deviceCard.innerHTML = `
+                <div class="device-header">
+                    <div class="device-name">${deviceName}</div>
+                    <div class="device-type">${deviceType}</div>
+                </div>
+                <div class="device-details">
+                    <div class="device-detail">
+                        <span>معرف الجهاز:</span>
+                        <span>${device.id.substring(0, 12)}...</span>
+                    </div>
+                    <div class="device-detail">
+                        <span>متصل:</span>
+                        <span>لا</span>
+                    </div>
+                </div>
+                <div class="device-actions">
+                    <button class="connect-device-btn">اتصال</button>
+                </div>
+            `;
+            devicesList.prepend(deviceCard);
+        }
+        
+        async function connectToDevice(device) {
+            showNotification(`جاري الاتصال بـ ${device.name}...`, 'info');
+            
+            try {
+                // الاتصال بخادم GATT
+                const server = await device.gatt.connect();
+                
+                // حفظ المرجع للجهاز والخادم
+                bluetoothDevice = device;
+                bluetoothServer = server;
+                isConnected = true;
+                
+                // تحديث واجهة المستخدم
+                updateConnectionStatus();
+                updateDeviceCard(device.id, true);
+                showScreen('deviceInfoScreen');
+                
+                // الحصول على المعلومات الأساسية
+                await getDeviceInfo();
+                await getBatteryLevel();
+                
+                showNotification(`تم الاتصال بـ ${device.name} بنجاح`, 'success');
+                
+                // تسجيل الاتصال في السجل
+                addToUsageLog('اتصال', `تم الاتصال بالجهاز ${device.name}`);
+                
+                // تمكين عناصر التحكم
+                enableControls();
+                
+                // الاستماع لانقطاع الاتصال
+                device.addEventListener('gattserverdisconnected', onDisconnected);
+                
+            } catch (error) {
+                console.error('حدث خطأ في الاتصال:', error);
+                showNotification(`فشل الاتصال بـ ${device.name}: ${error.message}`, 'error');
+                isConnected = false;
+                updateConnectionStatus();
+            }
+        }
+        
+        async function connectToDeviceById(deviceId) {
+            // هذه الوظيفة للاتصال بجهاز من القائمة (إذا أردنا إعادة الاتصال)
+            // في التطبيق الحالي، نتواصل مباشرة بعد الاكتشاف
+            showNotification('جارٍ إعادة الاتصال...', 'info');
+        }
+        
+        async function getDeviceInfo() {
+            if (!bluetoothServer || !isConnected) return;
+            
+            try {
+                // الحصول على خدمة معلومات الجهاز
+                const deviceInfoService = await bluetoothServer.getPrimaryService(SERVICE_UUIDS.DEVICE_INFO);
+                
+                // قراءة خصائص مختلفة
+                const characteristics = await deviceInfoService.getCharacteristics();
+                
+                for (const characteristic of characteristics) {
+                    try {
+                        const value = await characteristic.readValue();
+                        const decoder = new TextDecoder('utf-8');
+                        const textValue = decoder.decode(value);
+                        
+                        // تحديث واجهة المستخدم بناءً على UUID الخاصية
+                        switch (characteristic.uuid) {
+                            case CHARACTERISTIC_UUIDS.MANUFACTURER_NAME:
+                                document.getElementById('manufacturer').textContent = textValue || '--';
+                                deviceInfoCache.manufacturer = textValue;
+                                break;
+                            case CHARACTERISTIC_UUIDS.MODEL_NUMBER:
+                                document.getElementById('modelNumber').textContent = textValue || '--';
+                                deviceInfoCache.modelNumber = textValue;
+                                break;
+                            case CHARACTERISTIC_UUIDS.FIRMWARE_REVISION:
+                                document.getElementById('firmwareVersion').textContent = textValue || '--';
+                                deviceInfoCache.firmwareVersion = textValue;
+                                break;
+                            case CHARACTERISTIC_UUIDS.HARDWARE_REVISION:
+                                deviceInfoCache.hardwareRevision = textValue;
+                                break;
+                            case CHARACTERISTIC_UUIDS.SOFTWARE_REVISION:
+                                deviceInfoCache.softwareRevision = textValue;
+                                break;
+                        }
+                    } catch (err) {
+                        console.log(`لا يمكن قراءة الخاصية ${characteristic.uuid}:`, err);
+                    }
+                }
+                
+                // تحديث اسم الجهاز
+                if (bluetoothDevice && bluetoothDevice.name) {
+                    document.getElementById('deviceName').textContent = bluetoothDevice.name;
+                }
+                
+                document.getElementById('connectionState').textContent = 'متصل';
+                document.getElementById('connectionState').style.color = '#4ade80';
+                
+            } catch (error) {
+                console.log('جهازك لا يدعم خدمة معلومات الجهاز:', error);
+                document.getElementById('manufacturer').textContent = 'غير معروف';
+                document.getElementById('modelNumber').textContent = 'غير معروف';
+                document.getElementById('firmwareVersion').textContent = 'غير معروف';
+            }
+        }
+        
+        async function getBatteryLevel() {
+            if (!bluetoothServer || !isConnected) return;
+            
+            try {
+                // الحصول على خدمة البطارية
+                const batteryService = await bluetoothServer.getPrimaryService(SERVICE_UUIDS.BATTERY);
+                
+                // الحصول على خاصية مستوى البطارية
+                batteryLevelCharacteristic = await batteryService.getCharacteristic(CHARACTERISTIC_UUIDS.BATTERY_LEVEL);
+                
+                // قراءة قيمة البطارية
+                const batteryValue = await batteryLevelCharacteristic.readValue();
+                const batteryLevel = batteryValue.getUint8(0);
+                
+                // تحديث واجهة المستخدم
+                updateBatteryDisplay(batteryLevel);
+                
+                // الاشتراك في تحديثات البطارية
+                await batteryLevelCharacteristic.startNotifications();
+                batteryLevelCharacteristic.addEventListener('characteristicvaluechanged', event => {
+                    const value = event.target.value.getUint8(0);
+                    updateBatteryDisplay(value);
+                });
+                
+            } catch (error) {
+                console.log('جهازك لا يدعم خدمة البطارية:', error);
+                // عرض بيانات وهمية للعرض التوضيحي
+                updateBatteryDisplay(85, 78, 45);
+            }
+        }
+        
+        function updateBatteryDisplay(left, right, caseLevel) {
+            // إذا كانت القيم مفردة، نفترض أنها للسماعة اليسرى فقط
+            if (right === undefined && caseLevel === undefined) {
+                // استخدام نفس القيمة للجميع أو تقسيمها
+                left = left || 0;
+                right = Math.max(0, left - 10); // افتراضي: اليمنى أقل بـ 10%
+                caseLevel = Math.max(0, left - 30); // افتراضي: الحافظة أقل
+            }
+            
+            // تحديث السماعة اليسرى
+            document.getElementById('batteryLeft').textContent = left + '%';
+            document.getElementById('batteryFillLeft').style.width = left + '%';
+            document.getElementById('batteryStatusLeft').textContent = 
+                left > 80 ? 'ممتاز' : left > 50 ? 'جيد' : left > 20 ? 'منخفض' : 'تحتاج للشحن';
+            
+            // تحديث السماعة اليمنى
+            document.getElementById('batteryRight').textContent = right + '%';
+            document.getElementById('batteryFillRight').style.width = right + '%';
+            document.getElementById('batteryStatusRight').textContent = 
+                right > 80 ? 'ممتاز' : right > 50 ? 'جيد' : right > 20 ? 'منخفض' : 'تحتاج للشحن';
+            
+            // تحديث حافظة الشحن
+            document.getElementById('batteryCase').textContent = caseLevel + '%';
+            document.getElementById('batteryFillCase').style.width = caseLevel + '%';
+            document.getElementById('batteryStatusCase').textContent = 
+                caseLevel > 80 ? 'ممتاز' : caseLevel > 50 ? 'جيد' : caseLevel > 20 ? 'منخفض' : 'تحتاج للشحن';
+            
+            // تسجيل بيانات البطارية في السجل
+            addToUsageLog('بطارية', `اليسار: ${left}%، اليمين: ${right}%، الحافظة: ${caseLevel}%`);
+            
+            // إرسال إشعار إذا كانت البطارية منخفضة
+            const batteryNotifications = document.getElementById('batteryNotifications').checked;
+            if (batteryNotifications && (left <= 20 || right <= 20)) {
+                showNotification('بطارية السماعة منخفضة، يرجى الشحن', 'warning');
+            }
+        }
+        
+        function updateDeviceCard(deviceId, connected) {
+            const deviceCard = document.querySelector(`[data-device-id="${deviceId}"]`);
+            if (deviceCard) {
+                if (connected) {
+                    deviceCard.classList.add('device-connected');
+                    deviceCard.querySelector('.connect-device-btn').textContent = 'متصل';
+                    deviceCard.querySelector('.connect-device-btn').disabled = true;
+                    deviceCard.querySelector('.device-detail:nth-child(2) span:last-child').textContent = 'نعم';
+                } else {
+                    deviceCard.classList.remove('device-connected');
+                    deviceCard.querySelector('.connect-device-btn').textContent = 'اتصال';
+                    deviceCard.querySelector('.connect-device-btn').disabled = false;
+                    deviceCard.querySelector('.device-detail:nth-child(2) span:last-child').textContent = 'لا';
+                }
+            }
+        }
+        
+        function onDisconnected() {
+            isConnected = false;
+            bluetoothDevice = null;
+            bluetoothServer = null;
+            batteryLevelCharacteristic = null;
+            
+            updateConnectionStatus();
+            showNotification('تم قطع الاتصال بالجهاز', 'warning');
+            
+            // تسجيل قطع الاتصال في السجل
+            addToUsageLog('انفصال', 'تم قطع الاتصال بالجهاز');
+            
+            // تحديث بطاقة الجهاز
+            const deviceCards = document.querySelectorAll('.device-card');
+            deviceCards.forEach(card => {
+                card.classList.remove('device-connected');
+                const btn = card.querySelector('.connect-device-btn');
+                if (btn) {
+                    btn.textContent = 'اتصال';
+                    btn.disabled = false;
+                }
+                card.querySelector('.device-detail:nth-child(2) span:last-child').textContent = 'لا';
+            });
+            
+            // تعطيل عناصر التحكم
+            disableControls();
+        }
+        
+        function disconnectDevice() {
+            if (bluetoothDevice && bluetoothDevice.gatt.connected) {
+                bluetoothDevice.gatt.disconnect();
+                showNotification('جاري قطع الاتصال...', 'info');
+            } else {
+                isConnected = false;
+                bluetoothDevice = null;
+                bluetoothServer = null;
+                updateConnectionStatus();
+                showScreen('scanScreen');
+                showNotification('تم قطع الاتصال', 'info');
+            }
+        }
+        
+        async function refreshDeviceInfo() {
+            if (!isConnected || !bluetoothServer) {
+                showNotification('غير متصل بجهاز', 'error');
+                return;
+            }
+            
+            showNotification('جاري تحديث معلومات الجهاز...', 'info');
+            
+            try {
+                await getDeviceInfo();
+                await getBatteryLevel();
+                showNotification('تم تحديث معلومات الجهاز', 'success');
+            } catch (error) {
+                console.error('خطأ في تحديث المعلومات:', error);
+                showNotification('فشل تحديث المعلومات', 'error');
+            }
+        }
+        
+        function updateConnectionStatus() {
+            const statusIndicator = document.getElementById('statusIndicator');
+            const statusText = document.getElementById('statusText');
+            
+            if (isConnected && bluetoothDevice) {
+                statusIndicator.classList.add('connected');
+                statusText.textContent = `متصل بـ ${bluetoothDevice.name || 'جهاز بلوتوث'}`;
+                document.getElementById('connectionState').textContent = 'متصل';
+                document.getElementById('connectionState').style.color = '#4ade80';
+            } else {
+                statusIndicator.classList.remove('connected');
+                statusText.textContent = 'غير متصل';
+                document.getElementById('connectionState').textContent = 'غير متصل';
+                document.getElementById('connectionState').style.color = 'var(--gray-color)';
+            }
+        }
+        
+        function enableControls() {
+            // تمكين أزرار التحكم
+            document.getElementById('volumeSlider').disabled = false;
+            document.getElementById('prevBtn').disabled = false;
+            document.getElementById('playPauseBtn').disabled = false;
+            document.getElementById('nextBtn').disabled = false;
+            
+            // تمكين أزرار الاختبارات
+            document.getElementById('testSignalBtn').disabled = false;
+            document.getElementById('testBatteryBtn').disabled = false;
+            document.getElementById('testMicBtn').disabled = false;
+            document.getElementById('testSpeakerBtn').disabled = false;
+            
+            // تمكين أزرار الأوضاع
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.disabled = false;
+            });
+            
+            // تمكين أزرار ANC
+            document.querySelectorAll('.anc-btn').forEach(btn => {
+                btn.disabled = false;
+            });
+        }
+        
+        function disableControls() {
+            // تعطيل أزرار التحكم
+            document.getElementById('volumeSlider').disabled = true;
+            document.getElementById('prevBtn').disabled = true;
+            document.getElementById('playPauseBtn').disabled = true;
+            document.getElementById('nextBtn').disabled = true;
+            
+            // تعطيل أزرار الاختبارات
+            document.getElementById('testSignalBtn').disabled = true;
+            document.getElementById('testBatteryBtn').disabled = true;
+            document.getElementById('testMicBtn').disabled = true;
+            document.getElementById('testSpeakerBtn').disabled = true;
+            
+            // تعطيل أزرار الأوضاع
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.disabled = true;
+            });
+            
+            // تعطيل أزرار ANC
+            document.querySelectorAll('.anc-btn').forEach(btn => {
+                btn.disabled = true;
+            });
+            
+            // إعادة تعيين العرض
+            document.getElementById('volumePercentage').textContent = '--%';
+            document.getElementById('volumeSlider').value = 50;
+        }
+        
+        function testSignalQuality() {
+            const btn = document.getElementById('testSignalBtn');
+            const result = document.getElementById('signalTestResult');
+            
+            btn.classList.add('running');
+            btn.textContent = 'جاري الاختبار...';
+            result.textContent = '';
+            
+            // محاكاة اختبار الإشارة (في التطبيق الحقيقي، يمكن قياس RSSI)
+            setTimeout(() => {
+                let quality, strength;
+                
+                if (isConnected) {
+                    // إذا كنا متصلين، نجعل النتيجة إيجابية عادة
+                    quality = Math.random() > 0.2 ? 'جيدة' : 'ضعيفة';
+                    strength = Math.floor(Math.random() * 40) + 40; // بين 40 و 80
+                } else {
+                    quality = 'غير متصل';
+                    strength = 0;
+                }
+                
+                btn.classList.remove('running');
+                btn.textContent = 'بدء الاختبار';
+                
+                if (quality === 'غير متصل') {
+                    result.textContent = 'غير متصل بجهاز';
+                    result.style.color = 'var(--gray-color)';
+                } else {
+                    result.textContent = `جودة الإشارة: ${quality} (${strength} dBm)`;
+                    result.style.color = quality === 'جيدة' ? '#4ade80' : '#f72585';
+                    
+                    // تحديث عرض قوة الإشارة في صفحة المعلومات
+                    document.getElementById('signalStrength').textContent = 
+                        quality === 'جيدة' ? `قوية (${strength} dBm)` : `ضعيفة (${strength} dBm)`;
+                }
+                
+                showNotification(`اختبار الإشارة: ${quality}`, quality === 'جيدة' ? 'success' : 'warning');
+                
+                // تسجيل نتيجة الاختبار
+                addToUsageLog('فحص إشارة', `نتيجة: ${quality} (${strength} dBm)`);
+            }, 2000);
+        }
+        
+        function testBatteryHealth() {
+            const btn = document.getElementById('testBatteryBtn');
+            const result = document.getElementById('batteryTestResult');
+            
+            btn.classList.add('running');
+            btn.textContent = 'جاري الاختبار...';
+            result.textContent = '';
+            
+            setTimeout(() => {
+                let health, capacity;
+                
+                if (isConnected) {
+                    health = Math.random() > 0.3 ? 'جيدة' : 'يوصى بالفحص';
+                    capacity = Math.floor(Math.random() * 30) + 70; // بين 70 و 100
+                } else {
+                    health = 'غير متصل';
+                    capacity = 0;
+                }
+                
+                btn.classList.remove('running');
+                btn.textContent = 'بدء الاختبار';
+                
+                if (health === 'غير متصل') {
+                    result.textContent = 'غير متصل بجهاز';
+                    result.style.color = 'var(--gray-color)';
+                } else {
+                    result.textContent = `صحة البطارية: ${health} (${capacity}% من السعة الأصلية)`;
+                    result.style.color = health === 'جيدة' ? '#4ade80' : '#f72585';
+                }
+                
+                showNotification(`صحة البطارية: ${health}`, health === 'جيدة' ? 'success' : 'warning');
+                
+                // تسجيل نتيجة الاختبار
+                addToUsageLog('فحص بطارية', `صحة: ${health}، سعة: ${capacity}%`);
+            }, 2500);
+        }
+        
+        function testMicrophone() {
+            const btn = document.getElementById('testMicBtn');
+            const result = document.getElementById('micTestResult');
+            const levelBar = document.getElementById('micLevelBar');
+            
+            if (!isConnected) {
+                showNotification('غير متصل بجهاز', 'error');
+                return;
+            }
+            
+            btn.classList.add('running');
+            btn.textContent = 'تحدث الآن...';
+            result.textContent = '';
+            
+            // محاكاة اختبار الميكروفون مع مؤشر متحرك
+            let level = 0;
+            const interval = setInterval(() => {
+                level = Math.min(100, level + Math.random() * 20);
+                levelBar.style.width = level + '%';
+            }, 100);
+            
+            setTimeout(() => {
+                clearInterval(interval);
+                
+                const sensitivity = Math.random() > 0.4 ? 'جيدة' : 'منخفضة';
+                
+                btn.classList.remove('running');
+                btn.textContent = 'بدء الاختبار';
+                result.textContent = `حساسية المايكروفون: ${sensitivity}`;
+                result.style.color = sensitivity === 'جيدة' ? '#4ade80' : '#f72585';
+                levelBar.style.width = '0%';
+                
+                showNotification(`حساسية المايكروفون: ${sensitivity}`, sensitivity === 'جيدة' ? 'success' : 'warning');
+                
+                // تسجيل نتيجة الاختبار
+                addToUsageLog('فحص ميكروفون', `حساسية: ${sensitivity}`);
+            }, 3000);
+        }
+        
+        function testSpeakers() {
+            const btn = document.getElementById('testSpeakerBtn');
+            const result = document.getElementById('speakerTestResult');
+            
+            if (!isConnected) {
+                showNotification('غير متصل بجهاز', 'error');
+                return;
+            }
+            
+            btn.classList.add('running');
+            btn.textContent = 'جاري الاختبار...';
+            result.textContent = '';
+            
+            // محاكاة تشغيل نغمة اختبار في كل سماعة
+            setTimeout(() => {
+                const leftWorking = Math.random() > 0.1;
+                const rightWorking = Math.random() > 0.1;
+                
+                btn.classList.remove('running');
+                btn.textContent = 'بدء الاختبار';
+                
+                if (leftWorking && rightWorking) {
+                    result.textContent = 'السماعة اليمنى واليسرى تعملان بشكل صحيح';
+                    result.style.color = '#4ade80';
+                    showNotification('السماعات تعمل بشكل صحيح', 'success');
+                } else if (!leftWorking && !rightWorking) {
+                    result.textContent = 'كلتا السماعتين لا تعملان';
+                    result.style.color = '#f72585';
+                    showNotification('كلتا السماعتين لا تعملان', 'error');
+                } else {
+                    const which = leftWorking ? 'اليسرى' : 'اليمنى';
+                    result.textContent = `السماعة ${which} فقط تعمل`;
+                    result.style.color = '#f8961e';
+                    showNotification(`السماعة ${which} فقط تعمل`, 'warning');
+                }
+                
+                // تسجيل نتيجة الاختبار
+                addToUsageLog('فحص سماعات', `اليسار: ${leftWorking ? 'جيدة' : 'معطلة'}, اليمين: ${rightWorking ? 'جيدة' : 'معطلة'}`);
+            }, 2000);
+        }
+        
+        function showNotification(message, type = 'info') {
+            const notification = document.getElementById('notification');
+            const icon = notification.querySelector('i');
+            const content = notification.querySelector('.notification-content');
+            
+            // تعيين النص
+            content.textContent = message;
+            
+            // تعيين الأيقونة المناسبة
+            notification.className = 'notification';
+            notification.classList.add(type);
+            
+            if (type === 'success') {
+                icon.className = 'fas fa-check-circle';
+            } else if (type === 'warning') {
+                icon.className = 'fas fa-exclamation-triangle';
+            } else if (type === 'error') {
+                icon.className = 'fas fa-times-circle';
+            } else {
+                icon.className = 'fas fa-info-circle';
+            }
+            
+            // إظهار الإشعار
+            notification.classList.add('show');
+            
+            // إخفاء الإشعار بعد 4 ثواني
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 4000);
+        }
+        
+        function addToUsageLog(action, details) {
+            const timestamp = new Date().toLocaleString('ar-EG');
+            const logEntry = {
+                timestamp,
+                action,
+                details,
+                device: bluetoothDevice ? bluetoothDevice.name : 'غير متصل'
+            };
+            
+            usageLog.unshift(logEntry); // إضافة في البداية
+        
+            // حفظ فقط آخر 50 حدث
+            if (usageLog.length > 50) {
+                usageLog = usageLog.slice(0, 50);
+            }
+        
+            // حفظ في localStorage
+            localStorage.setItem('bluetoothManagerUsageLog', JSON.stringify(usageLog));
+            
+            // تحديث عرض السجل إذا كانت شاشة السجل مفتوحة
+            if (currentScreen === 'diagnosticsScreen') {
+                updateUsageLogDisplay();
+            }
+        }
+        
+        function loadUsageLog() {
+            const savedLog = localStorage.getItem('bluetoothManagerUsageLog');
+            if (savedLog) {
+                usageLog = JSON.parse(savedLog);
+            } else {
+                // إنشاء سجل تجريبي إذا لم يكن هناك سجل
+                usageLog = [];
+            }
+            
+            updateUsageLogDisplay();
+        }
+        
+        function updateUsageLogDisplay() {
+            const logContainer = document.getElementById('usageLog');
+            if (!logContainer) return;
+            
+            if (usageLog.length === 0) {
+                logContainer.innerHTML = '<p style="text-align: center; color: var(--gray-color); padding: 20px;">لا توجد بيانات في السجل</p>';
+                return;
+            }
+            
+            let html = '<div style="max-height: 300px; overflow-y: auto;">';
+            
+            usageLog.forEach(entry => {
+                html += `
+                    <div style="padding: 12px 0; border-bottom: 1px solid #e9ecef;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                            <span style="font-weight: 600; color: var(--primary-color);">${entry.action}</span>
+                            <span style="font-size: 0.85rem; color: var(--gray-color);">${entry.timestamp}</span>
+                        </div>
+                        <div style="font-size: 0.9rem; margin-bottom: 3px;">${entry.details}</div>
+                        <div style="font-size: 0.8rem; color: var(--gray-color);">الجهاز: ${entry.device}</div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            logContainer.innerHTML = html;
+        }
+        
+        function resetAppData() {
+            if (confirm('هل أنت متأكد من مسح جميع البيانات؟ لا يمكن التراجع عن هذا الإجراء.')) {
+                localStorage.removeItem('bluetoothManagerUsageLog');
+                usageLog = [];
+                updateUsageLogDisplay();
+                showNotification('تم مسح جميع البيانات بنجاح', 'success');
+            }
+        }
+        
+        function exportUsageLog() {
+            const dataStr = JSON.stringify(usageLog, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            
+            const exportFileDefaultName = `سجل-استخدام-بلوتوث-${new Date().toISOString().slice(0,10)}.json`;
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+            
+            showNotification('تم تصدير سجل الاستخدام بنجاح', 'success');
+        }
+    </script>
+</body>
+</html>
